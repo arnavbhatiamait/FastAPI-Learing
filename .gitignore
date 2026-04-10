@@ -1,0 +1,13 @@
+*.zip
+.env
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+.idea/
+.vscode/
+*.bak
+*.tmp
+*.swp
+FastAPI-The-Complete-Course/
