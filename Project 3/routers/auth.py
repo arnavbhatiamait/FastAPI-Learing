@@ -6,7 +6,15 @@ from starlette import status
 from models import Users
 from database import SessionLocal, engine, base
 from sqlalchemy.orm import Session
+from passlib.context import CryptContext
+import bcrypt 
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 router=APIRouter()
+
+bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
+
+
+
 
 def get_db():
     db = SessionLocal()
@@ -29,7 +37,7 @@ async def create_user(create_user_request: CreateUserRequest, db: db_dependency)
     new_user = Users(
         username=create_user_request.username,
         email=create_user_request.email,
-        hashed_password=create_user_request.password,
+        hashed_password=bcrypt_context.hash(create_user_request.password),
         first_name=create_user_request.first_name,
         last_name=create_user_request.last_name,
         role=create_user_request.role,
@@ -39,3 +47,21 @@ async def create_user(create_user_request: CreateUserRequest, db: db_dependency)
     db.add(new_user)
     db.commit()
     return {"message": "User created successfully", "user": new_user}
+
+def authenticate_user( username: str, password: str, db= db_dependency()):
+    user = db.query(Users).filter(Users.username == username).first()
+    if not user:
+        return False
+    if not bcrypt_context.verify(password, user.hashed_password):
+        return False
+    return user
+
+
+
+@router.post("/token", status_code=status.HTTP_200_OK)
+async def login_for_access_token(db:db_dependency ,form_data: OAuth2PasswordRequestForm = Depends(), ):
+    user = authenticate_user(form_data.username, form_data.password, db)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect username or password")
+    
+    return {"authentication": "successful", "user": user.username}
