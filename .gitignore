@@ -11,3 +11,5 @@ coverage/
 *.tmp
 *.swp
 FastAPI-The-Complete-Course/
+pycache/
+__pycache__/
