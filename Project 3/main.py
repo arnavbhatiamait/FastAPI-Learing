@@ -65,3 +65,19 @@ async def delete_todo(db:db_dependency, todo_id: int = Path(gt=0)):
         raise HTTPException(status_code=404, detail="Todo not found")
     db.delete(todo_model)
     db.commit()
+
+@app.patch("/update-todo-partially/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def update_todo_patch(db:db_dependency, todo_id: int = Path(gt=0), title: str = None, description: str = None, priority: int = Query(None, gt=0, lt=6), complete: bool = None):
+    todo_model = db.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    if not todo_model:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    if title is not None:
+        todo_model.title = title
+    if description is not None:
+        todo_model.description = description
+    if priority is not None:
+        todo_model.priority = priority
+    if complete is not None:
+        todo_model.complete = complete
+    db.commit()
+    
