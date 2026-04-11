@@ -45,3 +45,23 @@ async def create_todo(db: db_dependency, todo_request: TodoRequest):
     db.commit()
     # db.refresh(new_todo)
     return {"message": "Todo created successfully", "todo": new_todo}
+
+
+@app.put("/update-todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def update_todo(db: db_dependency, todo_id: int = Path(gt=0), todo_request: TodoRequest = Body()):
+    todo_model = db.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    if not todo_model:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    todo_model.title = todo_request.title
+    todo_model.description = todo_request.description
+    todo_model.priority = todo_request.priority
+    todo_model.complete = todo_request.complete
+    db.commit()
+
+@app.delete('/delete-todo/{todo_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_todo(db:db_dependency, todo_id: int = Path(gt=0)):
+    todo_model = db.query(models.Todo).filter(models.Todo.id == todo_id).first()
+    if not todo_model:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    db.delete(todo_model)
+    db.commit()
