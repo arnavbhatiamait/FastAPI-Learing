@@ -16,11 +16,14 @@ SECRET_KEY='123456789x,rtfghhchrhfiuvhiluvfhniljniuuiyh723873`'
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
-router=APIRouter()
+router=APIRouter(
+    prefix="/auth",
+    tags=["auth"]
+)
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
 
-oauth2_bearer = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_bearer = OAuth2PasswordBearer(tokenUrl="auth/token")
 
 
 def get_db():
@@ -57,7 +60,7 @@ async def get_current_user(token:Annotated[str, Depends(oauth2_bearer)], db: db_
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
     
 
-@router.post("/auth", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
 async def create_user(create_user_request: CreateUserRequest, db: db_dependency):
     new_user = Users(
         username=create_user_request.username,
