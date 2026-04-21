@@ -1,21 +1,26 @@
 import pytest
 
+
 def test_equal():
-    assert 1 == 6
-    assert "hello" == "hello1234567"
+    assert 1 == 1
+    assert "hello" == "hello"
+
 
 def test_instance():
     assert isinstance(1, int)
     assert isinstance("hello", str)
     assert isinstance(1.5, float)
 
+
 def test_boolean():
     assert type("hello") == str
     assert type("World") == str
 
+
 def test_grater_than():
     assert 5 > 3
-    assert 10 < 2
+    assert 10 > 2
+
 
 def test_list():
     my_list = [1, 2, 3, 4, 5]
@@ -24,12 +29,15 @@ def test_list():
     assert my_list[-1] == 5
     assert 3 in my_list
     assert 6 not in my_list
+
+
 class Student:
-    def __init__(self, name, age,major,yers):
+    def __init__(self, name, age, major, yers):
         self.name = name
         self.age = age
         self.major = major
         self.years = yers
+
 
 @pytest.fixture
 def default_employee():
