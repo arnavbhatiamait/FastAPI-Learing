@@ -9,6 +9,13 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 import bcrypt 
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jose import JWTError, jwt
+from datetime import datetime, timedelta
+
+SECRET_KEY='123456789x,rtfghhchrhfiuvhiluvfhniljniuuiyh723873`'
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
 router=APIRouter()
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
@@ -29,6 +36,11 @@ class CreateUserRequest(BaseModel):
     last_name: str = Field(min_length=1)
     password: str = Field(min_length=6)
     role: str = Field(min_length=1)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
@@ -56,12 +68,21 @@ def authenticate_user( username: str, password: str, db= db_dependency()):
         return False
     return user
 
+def create_access_token(username: str,user_id: int,expires_delta: timedelta):
+    encode={
+        "sub": username,
+        "user_id": user_id,
+    }
+    expire = datetime.now() + expires_delta
+    encode.update({"exp": expire})
+    return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-@router.post("/token", status_code=status.HTTP_200_OK)
+@router.post("/token", status_code=status.HTTP_200_OK,response_model=Token)
 async def login_for_access_token(db:db_dependency ,form_data: OAuth2PasswordRequestForm = Depends(), ):
     user = authenticate_user(form_data.username, form_data.password, db)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect username or password")
+    token=create_access_token(user.username,user.id, timedelta(minutes=20))
     
-    return {"authentication": "successful", "user": user.username}
+    return Token(access_token=token, token_type="bearer")
