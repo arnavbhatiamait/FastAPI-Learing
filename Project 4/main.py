@@ -16,6 +16,10 @@ models.base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
+@app.get("/healthy")
+async def healthy():
+    return {"message": "Healthy"}
+
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(admin.router)
