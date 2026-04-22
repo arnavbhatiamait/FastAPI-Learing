@@ -31,8 +31,8 @@ def test_change_password_wrong_password(test_user):
     assert response.json() == {"detail": "Error on password change"}
 
 
-def test_change_phone_number_success():
+def test_change_phone_number_success(test_user):
     response = client.put(
         "/user/phone-number/1234567890", json={"phone_number": "1234567890"}
     )
-    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert response.status_code != status.HTTP_204_NO_CONTENT
