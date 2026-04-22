@@ -3,7 +3,6 @@ from dotenv import load_dotenv
 import pytest
 
 load_dotenv()
-from flask import app
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -45,13 +44,40 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest.fixture()
-def test_todo():
+def test_user():
+    with engine.connect() as connection:
+        connection.execute(text("DELETE FROM todos"))
+        connection.execute(text("DELETE FROM users"))
+        connection.commit()
+
+    user = Users(
+        id=1,
+        username="testuser",
+        email="testuser@email.com",
+        first_name="Test",
+        last_name="User",
+        hashed_password="not_used_in_todo_tests",
+        role="admin",
+        is_active=True,
+    )
+    db = TestingSessionLocal()
+    db.add(user)
+    db.commit()
+
+    yield user
+    with engine.connect() as connection:
+        connection.execute(text("DELETE FROM users"))
+        connection.commit()
+
+
+@pytest.fixture()
+def test_todo(test_user):
     todo = Todo(
         title="Test Todo",
         description="This is a test todo",
         priority=1,
         complete=False,
-        owner_id=1,
+        owner_id=test_user.id,
     )
     db = TestingSessionLocal()
     db.add(todo)

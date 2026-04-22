@@ -1,14 +1,15 @@
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import sessionmaker
-from database import Base
+from database import base
 from main import app
 from fastapi.testclient import TestClient
 import pytest
-from models import Todos, Users
+from models import Todo, Users
 from routers.auth import bcrypt_context
 import os
 from dotenv import load_dotenv
+
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -16,12 +17,13 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 engine = create_engine(
     DATABASE_URL,
     # connect_args={"check_same_thread": False},
-    poolclass = StaticPool,
+    poolclass=StaticPool,
 )
 
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-Base.metadata.create_all(bind=engine)
+base.metadata.create_all(bind=engine)
+
 
 def override_get_db():
     db = TestingSessionLocal()
@@ -30,19 +32,22 @@ def override_get_db():
     finally:
         db.close()
 
+
 def override_get_current_user():
-    return {'username': 'codingwithrobytest', 'id': 1, 'user_role': 'admin'}
+    return {"username": "codingwithrobytest", "user_id": 1, "role": "admin"}
+
 
 client = TestClient(app)
 
+
 @pytest.fixture
-def test_todo():
-    todo = Todos(
+def test_todo(test_user):
+    todo = Todo(
         title="Learn to code!",
         description="Need to learn everyday!",
         priority=5,
         complete=False,
-        owner_id=1,
+        owner_id=test_user.id,
     )
 
     db = TestingSessionLocal()
@@ -56,14 +61,19 @@ def test_todo():
 
 @pytest.fixture
 def test_user():
+    with engine.connect() as connection:
+        connection.execute(text("DELETE FROM todos;"))
+        connection.execute(text("DELETE FROM users;"))
+        connection.commit()
+
     user = Users(
+        id=1,
         username="codingwithrobytest",
         email="codingwithrobytest@email.com",
         first_name="Eric",
         last_name="Roby",
         hashed_password=bcrypt_context.hash("testpassword"),
         role="admin",
-        phone_number="(111)-111-1111"
     )
     db = TestingSessionLocal()
     db.add(user)
@@ -72,9 +82,3 @@ def test_user():
     with engine.connect() as connection:
         connection.execute(text("DELETE FROM users;"))
         connection.commit()
-
-
-
-
-
-
